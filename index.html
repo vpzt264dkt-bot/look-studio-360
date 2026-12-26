@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو المظهر 360° — تغيير الملابس والوضعيات</title>
+  <meta name="description" content="تطبيق تفاعلي احترافي لتغيير المظهر والملابس لعدة اتجاهات ووضعيات مختلفة مع الحفاظ الكامل على ملامح الوجه الأصلية." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --studio-font: "IBM Plex Sans Arabic", "Cairo", "Tajawal", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+      --background: #0f1115;
+      --content: #161920;
+      --card: #1a1e27;
+      --card-border: #2a303c;
+      --border: #2a303c;
+      --foreground: #f2f4f8;
+      --muted-foreground: #9ca3af;
+      --primary: #e5c38b;
+      --primary-foreground: #121316;
+      --secondary: #232833;
+      --secondary-foreground: #f2f4f8;
+      --accent: #e5c38b;
+      --link: #e5c38b;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f5f4f0;
+        --content: #eceae4;
+        --card: #ffffff;
+        --card-border: #e0ddd5;
+        --border: #e0ddd5;
+        --foreground: #18181b;
+        --muted-foreground: #6b7280;
+        --primary: #1c2434;
+        --primary-foreground: #ffffff;
+        --secondary: #f0eee9;
+        --secondary-foreground: #18181b;
+        --accent: #8c6a38;
+        --link: #8c6a38;
+        --success: #059669;
+        --warning: #d97706;
+        --error: #dc2626;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      font-family: var(--studio-font);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Smooth subtle fade for stage image switches */
+    @keyframes stageFadeIn {
+      from { opacity: 0.25; transform: scale(1.015); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .stage-fade {
+      animation: stageFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom clean range slider for 360 scrubber */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: grab;
+    }
+
+    /* Hide scrollbar cleanly on horizontal strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Compare curtain styling */
+    .compare-stage {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .turntable-cursor {
+      cursor: ew-resize;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* Subtle photographic frame depth */
+    .portrait-frame {
+      box-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--border);
+    }
+
+    /* Toast notification */
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-active {
+      animation: toastSlideUp 0.22s ease-out;
+    }
+
+    /* Face match crop frame */
+    .face-crop-box img {
+      transform-origin: center top;
+      transition: transform 0.25s ease;
+    }
+
+    /* Compass SVG node hover */
+    .compass-node {
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen">
+
+  <!-- Top Editorial Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between gap-3 h-16">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="9" ry="3.5" />
+              <path d="M12 3v18" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold leading-tight truncate">استوديو المظهر 360°</h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">تغيير الملابس والوضعيات من كل الاتجاهات مع الحفاظ الكامل على ملامح الوجه</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="أقسام التطبيق">
+          <button data-tab="studio" class="tab-btn px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+            الاستوديو
+          </button>
+          <button data-tab="gallery" class="tab-btn px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+            المعرض الشامل
+          </button>
+          <button data-tab="builder" class="tab-btn px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors">
+            مُنشئ اللوك
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+
+    <!-- ==================== TAB 1: INTERACTIVE STUDIO ==================== -->
+    <section id="tab-studio" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Stage Column (Main Portrait Display) -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+
+          <!-- Stage Action Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+            <!-- View Modes -->
+            <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+              <button id="mode-single" data-mode="single" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 21v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2"/></svg>
+                <span>عرض</span>
+              </button>
+              <button id="mode-compare" data-mode="compare" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="8 10 5 12 8 14"/><polyline points="16 10 19 12 16 14"/></svg>
+                <span>مقارنة بالأصل</span>
+              </button>
+              <button id="mode-face" data-mode="face" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+                <span>تطابق الوجه</span>
+              </button>
+            </div>
+
+            <!-- Right Controls: Auto-Rotate & Download -->
+            <div class="flex items-center gap-2">
+              <button id="btn-autorotate" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors flex items-center gap-1.5" title="تشغيل/إيقاف الدوران التلقائي">
+                <svg id="autorotate-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span id="autorotate-label">دوران تلقائي</span>
+              </button>
+              <button id="btn-download" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity flex items-center gap-1.5" title="تحميل الصورة الحالية">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>تحميل</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Portrait Frame Stage -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-5">
+            <!-- SINGLE / TURNTABLE VIEW -->
+            <div id="view-single" class="relative w-full max-w-[490px] mx-auto aspect-[3/4] rounded-xl overflow-hidden portrait-frame bg-[var(--content)] turntable-cursor">
+              <img id="stage-img" src="" alt="الصورة المولّدة" class="w-full h-full object-cover object-top select-none pointer-events-none" draggable="false" />
+
+              <!-- Subtle top overlay info -->
+              <div class="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
+                <span id="stage-outfit-badge" class="px-2.5 py-1 rounded-md text-xs font-medium bg-black/55 text-white backdrop-blur-sm"></span>
+                <span id="stage-angle-badge" class="px-2.5 py-1 rounded-md text-xs font-mono bg-black/55 text-white backdrop-blur-sm" dir="ltr">0°</span>
+              </div>
+
+              <!-- Nav arrow buttons on stage sides -->
+              <button id="stage-prev" class="absolute top-1/2 -translate-y-1/2 right-2.5 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="الزاوية السابقة">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button id="stage-next" class="absolute top-1/2 -translate-y-1/2 left-2.5 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="الزاوية التالية">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+
+              <!-- Bottom subtle gradient bar -->
+              <div class="absolute bottom-0 inset-x-0 px-3.5 py-3 bg-gradient-to-t from-black/70 via-black/30 to-transparent text-white pointer-events-none">
+                <div class="flex items-end justify-between gap-3">
+                  <div class="min-w-0">
+                    <div id="stage-angle-title" class="text-sm font-semibold leading-tight"></div>
+                    <div id="stage-pose-note" class="text-xs text-white/85 truncate mt-0.5"></div>
+                  </div>
+                  <div class="text-xs text-white/80 whitespace-nowrap shrink-0 hidden sm:flex items-center gap-1">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                    <span>اسحب للتدوير</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BEFORE / AFTER COMPARISON VIEW -->
+            <div id="view-compare" class="hidden relative w-full max-w-[490px] mx-auto aspect-[3/4] rounded-xl overflow-hidden portrait-frame bg-[var(--content)] compare-stage">
+              <!-- Generated (Background full layer) -->
+              <img id="compare-after-img" src="" alt="اللوك الجديد" class="absolute inset-0 w-full h-full object-cover object-top pointer-events-none select-none" draggable="false" />
+              <!-- Original (Clipped top layer) -->
+              <div id="compare-before-wrap" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 0 0 50%);">
+                <img id="compare-before-img" src="" alt="الصورة الأصلية" class="absolute inset-0 w-full h-full object-cover object-top select-none" draggable="false" />
+              </div>
+
+              <!-- Split Line & Handle -->
+              <div id="compare-divider" class="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.6)] pointer-events-none" style="left: 50%;">
+                <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white text-black shadow-lg flex items-center justify-center">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 3 12 9 6"/><polyline points="15 6 21 12 15 18"/></svg>
+                </div>
+              </div>
+
+              <!-- Labels -->
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-medium bg-black/60 text-white backdrop-blur-sm pointer-events-none">اللوك الجديد</span>
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-medium bg-black/60 text-white backdrop-blur-sm pointer-events-none">الصورة الأصلية</span>
+
+              <div class="absolute bottom-3 inset-x-3 text-center pointer-events-none">
+                <span class="inline-block px-3 py-1 rounded-full text-xs bg-black/60 text-white backdrop-blur-sm">اسحب الفاصل يميناً ويساراً للمقارنة</span>
+              </div>
+            </div>
+
+            <!-- FACE IDENTITY ZOOM COMPARISON VIEW -->
+            <div id="view-face" class="hidden max-w-[600px] mx-auto space-y-4 py-1">
+              <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                <!-- Original Face Crop -->
+                <div class="space-y-2">
+                  <div class="face-crop-box relative aspect-square rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--content)]">
+                    <img id="face-orig-img" src="" alt="ملامح الوجه الأصلية" class="w-full h-full object-cover" style="object-position: 53% 19%; transform: scale(2.05); transform-origin: 53% 19%;" />
+                    <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded text-xs font-medium bg-black/65 text-white">الأصل (مرجع)</span>
+                  </div>
+                </div>
+                <!-- Current Generated Face Crop -->
+                <div class="space-y-2">
+                  <div class="face-crop-box relative aspect-square rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--content)]">
+                    <img id="face-curr-img" src="" alt="ملامح الوجه في اللوك الجديد" class="w-full h-full object-cover" />
+                    <span id="face-curr-label" class="absolute bottom-2 right-2 px-2 py-0.5 rounded text-xs font-medium bg-black/65 text-white">اللوك الحالي</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Zoom Control & Identity Traits -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)] text-xs">
+                <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+                  <span>مستوى التكبير</span>
+                  <input id="face-zoom-slider" type="range" min="1.4" max="2.8" step="0.05" value="2.05" class="studio-slider w-28" />
+                  <span id="face-zoom-readout" class="font-mono text-[var(--foreground)] tabular-nums">2.05×</span>
+                </label>
+                <div class="text-[var(--success)] font-medium flex items-center gap-1.5">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  <span>النظارة، الشعر الرمادي، الفك والملامح محفوظة</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive 360° Direction Bar & Compass -->
+            <div class="mt-5 pt-4 border-t border-[var(--border)] space-y-3">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-[var(--foreground)]">اتجاه الكاميرا والوضعية</span>
+                <span id="angle-status-text" class="text-[var(--muted-foreground)] font-mono" dir="ltr">0° Front</span>
+              </div>
+
+              <!-- Angle Chips -->
+              <div id="angle-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+              <!-- Sleek Scrubber -->
+              <div class="flex items-center gap-3 pt-1">
+                <span class="text-xs text-[var(--muted-foreground)] font-mono whitespace-nowrap" dir="ltr">0°</span>
+                <input id="angle-scrubber" type="range" min="0" max="3" step="1" value="0" class="studio-slider flex-1" aria-label="شريط تدوير الزوايا" />
+                <span class="text-xs text-[var(--muted-foreground)] font-mono whitespace-nowrap" dir="ltr">150°</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thumbnail Quick Strip for Current Look -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-semibold text-[var(--foreground)]">لقطات الإطلالة الحالية</h2>
+              <button id="btn-open-gallery-shortcut" class="text-xs text-[var(--link)] hover:underline">عرض كل الصور (8)</button>
+            </div>
+            <div id="angle-strip" class="grid grid-cols-4 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Sidebar Column (Outfit Selector & Details) -->
+        <aside class="lg:col-span-5 xl:col-span-4 space-y-4">
+
+          <!-- Outfit Selector Card -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">اختر الإطلالة (اللوك)</h2>
+              <span id="outfit-count-label" class="text-xs text-[var(--muted-foreground)]">3 إطلالات</span>
+            </div>
+            <div id="outfit-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Styling Breakdown -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+            <h2 class="text-sm font-bold">تفاصيل التنسيق والوضعية</h2>
+            <div id="styling-details" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- Directional Mini-Radar Compass -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold">خريطة الاتجاهات (360°)</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">انقر أي اتجاه</span>
+            </div>
+            <div class="flex items-center justify-center py-1">
+              <svg id="radar-svg" viewBox="0 0 220 220" class="w-48 h-48 max-w-full" aria-label="بوصلة الاتجاهات">
+                <!-- Rings -->
+                <circle cx="110" cy="110" r="82" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4" />
+                <circle cx="110" cy="110" r="52" fill="none" stroke="var(--border)" stroke-width="1" opacity="0.7" />
+                <!-- Center Subject -->
+                <circle cx="110" cy="110" r="16" fill="var(--secondary)" stroke="var(--border)" stroke-width="1.5" />
+                <text x="110" y="114" text-anchor="middle" font-size="11" fill="var(--foreground)" font-weight="600">الهدف</text>
+                <!-- Direction Pointer Line -->
+                <line id="radar-pointer" x1="110" y1="110" x2="110" y2="34" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                <!-- Nodes populated by JS -->
+                <g id="radar-nodes"></g>
+              </svg>
+            </div>
+            <p id="radar-caption" class="text-xs text-center text-[var(--muted-foreground)] mt-1"></p>
+          </div>
+
+          <!-- Identity Preservation Checklist -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+            <h2 class="text-sm font-bold">معايير تثبيت ملامح الوجه</h2>
+            <ul class="space-y-1.5 text-xs text-[var(--muted-foreground)]">
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span><span>الاحتفاظ الكامل بتقاسيم الوجه والأنف والفك</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span><span>نفس النظارة الطبية المستطيلة الداكنة</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span><span>نفس الشعر القصير الرمادي (ملح وفلفل)</span></li>
+              <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span><span>بشرة طبيعية بدون تنعيم اصطناعي مبالغ</span></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FULL GALLERY MATRIX ==================== -->
+    <section id="tab-gallery" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">المعرض الشامل للاتجاهات والملابس</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">جميع الصور المولّدة فعلياً من الصورة المرفقة — اضغط على أي صورة لفتحها في الاستوديو أو مقارنتها بالأصل.</p>
+        </div>
+        <div id="gallery-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Matrix Summary Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold">مصفوفة تغطية الاتجاهات لكل إطلالة</h3>
+          <span class="text-xs text-[var(--muted-foreground)]">اضغط على الخانة الفارغة لإضافة صورة محلية</span>
+        </div>
+        <table class="w-full text-xs text-right border-collapse min-w-[540px]">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2.5 px-3 font-semibold">الإطلالة</th>
+              <th class="py-2.5 px-3 font-semibold text-center">أمامي (0°)</th>
+              <th class="py-2.5 px-3 font-semibold text-center">يسار (45°)</th>
+              <th class="py-2.5 px-3 font-semibold text-center">جانبي (90°)</th>
+              <th class="py-2.5 px-3 font-semibold text-center">خلفي (150°)</th>
+              <th class="py-2.5 px-3 font-semibold text-center">يمين الأصل (45°)</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CUSTOM LOOK & PROMPT BUILDER ==================== -->
+    <section id="tab-builder" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Prompt Configurator -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-5">
+          <div>
+            <h2 class="text-lg font-bold">مُنشئ اللوك والبرومبت المثبّت للملامح</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">خصّص إطلالة أو زاوية جديدة واحصل فوراً على وصف احترافي يحافظ 100% على ملامح صاحب الصورة لتوليد لقطات إضافية.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <label class="space-y-1.5">
+              <span class="font-semibold block">نوع الملابس</span>
+              <select id="pb-garment" class="w-full px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+                <option value="tailored_suit">بدلة إيطالية رسمية ثلاث قطع</option>
+                <option value="linen_blazer">بليزر كتان صيفي مع قميص مفتوح</option>
+                <option value="suede_jacket">سترة شامواه كاجوال مع بلوفر ناعم</option>
+                <option value="trench_coat">معطف شتوي أنيق (أوفر كوت)</option>
+                <option value="sport_luxury">جاكيت رياضي تقني عصري</option>
+                <option value="maghrebi_modern">إطلالة تقليدية عصرية فاخرة (جبّة / قميص مطرّز)</option>
+              </select>
+            </label>
+
+            <label class="space-y-1.5">
+              <span class="font-semibold block">لوحة الألوان</span>
+              <select id="pb-color" class="w-full px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+                <option value="navy">كحلي داكن وأبيض ناصع</option>
+                <option value="charcoal">رمادي فحمي وأسود مطفي</option>
+                <option value="ivory">عاجي وبيج رملي دافئ</option>
+                <option value="camel">جملي ورمادي غامق</option>
+                <option value="olive">أخضر زيتوني وحجري</option>
+                <option value="burgundy">عنابي داكن وكريمي</option>
+              </select>
+            </label>
+
+            <label class="space-y-1.5">
+              <span class="font-semibold block">الاتجاه وزاوية الكاميرا</span>
+              <select id="pb-angle" class="w-full px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+                <option value="front">مواجهة أمامية مباشرة (0°)</option>
+                <option value="left45">ثلاثي الأرباع يسار (45°)</option>
+                <option value="right45">ثلاثي الأرباع يمين (45°)</option>
+                <option value="side90">بروفايل جانبي كامل (90°)</option>
+                <option value="back">خلفي مع التفاتة للكتف (150°)</option>
+                <option value="fullbody">جسم كامل من الأمام أثناء المشي</option>
+              </select>
+            </label>
+
+            <label class="space-y-1.5">
+              <span class="font-semibold block">الوضعية والتعبير</span>
+              <select id="pb-pose" class="w-full px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+                <option value="confident">وقفة واثقة بنظرة هادئة للكاميرا</option>
+                <option value="pocket">يد في الجيب مع ابتسامة خفيفة</option>
+                <option value="cuff">تعديل كم السترة / الساعة الفضية</option>
+                <option value="walking">مشي طبيعي بخطوة ديناميكية</option>
+                <option value="seated">جلوس مريح على كرسي معماري</option>
+              </select>
+            </label>
+
+            <label class="space-y-1.5 sm:col-span-2">
+              <span class="font-semibold block">الخلفية والإضاءة</span>
+              <select id="pb-backdrop" class="w-full px-3 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none">
+                <option value="studio_gray">استوديو رمادي دافئ مع إضاءة ناعمة (85mm)</option>
+                <option value="warm_stone">جدار حجري معماري مع ضوء ذهبي طبيعي</option>
+                <option value="med_terrace">شرفة مطلة على البحر المتوسط وقت العصر</option>
+                <option value="modern_office">مكتب تنفيذي حديث بإضاءة نهارية متوازنة</option>
+                <option value="city_street">شارع أوروبي أنيق بخلفية معزولة (Bokeh)</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Identity Locks -->
+          <div class="pt-3 border-t border-[var(--border)] space-y-2">
+            <span class="text-xs font-semibold block">خيارات تثبيت الهوية</span>
+            <div class="flex flex-wrap gap-3 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="pb-glasses" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>الاحتفاظ بالنظارة الطبية</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="pb-hair" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>نفس الشعر الرمادي القصير</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="pb-watch" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>نفس الساعة الفضية</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="pb-texture" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>نسيج بشرة طبيعي واقعي</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Prompt Output -->
+          <div class="space-y-2 pt-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">الوصف الاحترافي الجاهز (English — الأعلى دقة للتوليد)</span>
+              <button id="btn-copy-prompt" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+                نسخ البرومبت
+              </button>
+            </div>
+            <textarea id="pb-output" readonly rows="5" dir="ltr" class="w-full p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-mono leading-relaxed text-[var(--foreground)] focus:outline-none resize-none"></textarea>
+            <p id="pb-arabic-summary" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Local Image Importer -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-bold">إضافة صورة جديدة للاستوديو</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">بعد توليد أي زاوية إضافية أو اختيار صورة من جهازك، أضفها مباشرة لتدخل في منصة الدوران 360° والمقارنة (محلياً على جهازك دون رفع خارجي).</p>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <label class="space-y-1.5 block">
+                <span class="font-semibold">أضفها إلى الإطلالة</span>
+                <select id="imp-outfit" class="w-full px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="casual">كاجوال راقي — سترة شامواه</option>
+                  <option value="suit">البدلة الرسمية التنفيذية</option>
+                  <option value="custom">إطلالة مخصصة جديدة</option>
+                </select>
+              </label>
+
+              <label class="space-y-1.5 block">
+                <span class="font-semibold">الاتجاه / الزاوية</span>
+                <select id="imp-angle" class="w-full px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="side90">جانبي (90°)</option>
+                  <option value="front">أمامي (0°)</option>
+                  <option value="left45">يسار (45°)</option>
+                  <option value="back">خلفي (150°)</option>
+                </select>
+              </label>
+
+              <label class="space-y-1.5 block">
+                <span class="font-semibold">وصف الوضعية (اختياري)</span>
+                <input id="imp-pose" type="text" placeholder="مثال: بروفايل جانبي مع ضوء طبيعي" class="w-full px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)]" />
+              </label>
+
+              <label id="drop-zone" class="flex flex-col items-center justify-center gap-2 p-6 border-2 border-dashed border-[var(--border)] hover:border-[var(--primary)] rounded-xl cursor-pointer transition-colors text-center bg-[var(--content)]/50">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-[var(--muted-foreground)]"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span class="font-medium">اختر صورة أو اسحبها إلى هنا</span>
+                <span class="text-[var(--muted-foreground)]">JPG / PNG / WebP</span>
+                <input id="imp-file" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs">
+            <h4 class="font-bold">ملاحظة حول الصور المضمّنة</h4>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">
+              يتضمن هذا التطبيق حالياً <strong>8 صور حقيقية عالية الدقة</strong>: الصورة المرفقة الأصلية + <strong>4 زوايا مكتملة</strong> للبدلة الرسمية التنفيذية + <strong>3 زوايا</strong> لإطلالة الكاجوال الراقي بسترة الشامواه (جميعها مولّدة بنفس ملامح الوجه الأصلية). يمكنك استخدام مُنشئ اللوك والمُستورِد لإضافة زاوية 90° أو إطلالات إضافية جديدة لاحقاً.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium bg-[var(--foreground)] text-[var(--background)] shadow-lg whitespace-nowrap toast-active"></div>
+
+  <script>
+    // Injected self-contained image bundle (full 720x960 + 180px thumbnails)
+    const IMAGE_BUNDLE = {"full": {"orig_right45": "./assets/orig_right45.jpg", "suit_front": "./assets/suit_front.jpg", "suit_left45": "./assets/suit_left45.jpg", "suit_side90": "./assets/suit_side90.jpg", "suit_back": "./assets/suit_back.jpg", "casual_front": "./assets/casual_front.jpg", "casual_left45": "./assets/casual_left45.jpg", "casual_back": "./assets/casual_back.jpg"}, "thumb": {"orig_right45": "./assets/orig_right45.jpg", "suit_front": "./assets/suit_front.jpg", "suit_left45": "./assets/suit_left45.jpg", "suit_side90": "./assets/suit_side90.jpg", "suit_back": "./assets/suit_back.jpg", "casual_front": "./assets/casual_front.jpg", "casual_left45": "./assets/casual_left45.jpg", "casual_back": "./assets/casual_back.jpg"}};
+
+    // Angle definitions (0° -> 150° clockwise)
+    const ANGLES = [
+      { id: 'front', deg: 0, label: 'أمامي', shortEn: '0° Front', title: 'مواجهة أمامية (0°)', radarAngle: -90 },
+      { id: 'left45', deg: 45, label: 'يسار 45°', shortEn: '45° Left', title: 'زاوية ثلاثية الأرباع يسار (45°)', radarAngle: -140 },
+      { id: 'side90', deg: 90, label: 'جانبي 90°', shortEn: '90° Profile', title: 'بروفايل جانبي يمين (90°)', radarAngle: 0 },
+      { id: 'back', deg: 150, label: 'خلفي 150°', shortEn: '150° Back', title: 'منظر خلفي مع التفاتة (150°)', radarAngle: 90 }
+    ];
+
+    const ORIG_REF = {
+      key: 'orig_right45',
+      title: 'الصورة المرجعية الأصلية (45° يمين)',
+      deg: 45
+    };
+
+    // Outfit Catalog
+    const OUTFITS = {
+      suit: {
+        id: 'suit',
+        name: 'البدلة الرسمية التنفيذية',
+        subtitle: 'بدلة إيطالية كحلي فحمي · 4 اتجاهات مكتملة',
+        coverKey: 'suit_front',
+        details: [
+          { k: 'السترة', v: 'صوف إيطالي كحلي فحمي مفصّل بزر واحد' },
+          { k: 'القميص والربطة', v: 'قميص أبيض ناصع + ربطة عنق حريرية رمادية زرقاء' },
+          { k: 'الإكسسوارات', v: 'منديل جيب أبيض + ساعة فضية معدنية' },
+          { k: 'البيئة والإضاءة', v: 'استوديو معماري رمادي دافئ · إضاءة 85mm ناعمة' }
+        ],
+        shots: {
+          front: {
+            key: 'suit_front',
+            pose: 'وقفة أمامية واثقة بنظرة هادئة ومستقيمة نحو الكاميرا',
+            facePos: '50% 18%',
+            faceZoomOrigin: '50% 18%'
+          },
+          left45: {
+            key: 'suit_left45',
+            pose: 'وضعية ديناميكية أثناء تعديل كم القميص والسترة',
+            facePos: '47% 17%',
+            faceZoomOrigin: '47% 17%'
+          },
+          side90: {
+            key: 'suit_side90',
+            pose: 'بروفايل جانبي يبرز تقاسيم الوجه والنظارة وقصّة الياقة',
+            facePos: '56% 18%',
+            faceZoomOrigin: '56% 18%'
+          },
+          back: {
+            key: 'suit_back',
+            pose: 'استعراض ظهر السترة وتفاصيل الكتف مع التفاتة طبيعية',
+            facePos: '57% 18%',
+            faceZoomOrigin: '57% 18%'
+          }
+        }
+      },
+      casual: {
+        id: 'casual',
+        name: 'كاجوال راقي — سترة شامواه',
+        subtitle: 'سترة جملي شامواه مع بلوفر أسود · 3 اتجاهات',
+        coverKey: 'casual_front',
+        details: [
+          { k: 'السترة', v: 'شامواه جملي فاخر مفتوح السحاب بقصّة عصرية' },
+          { k: 'القطعة الداخلية', v: 'بلوفر صوف ميرينو أسود مطفي بياقة دائرية' },
+          { k: 'البنطلون والساعة', v: 'بنطلون قماشي فحمي داكن + الساعة الفضية' },
+          { k: 'البيئة والإضاءة', v: 'عمارة حجرية دافئة · ضوء نهاري ذهبي ناعم' }
+        ],
+        shots: {
+          front: {
+            key: 'casual_front',
+            pose: 'وقفة مسترخية ويد في الجيب بنظرة دافئة للكاميرا',
+            facePos: '50% 18%',
+            faceZoomOrigin: '50% 18%'
+          },
+          left45: {
+            key: 'casual_left45',
+            pose: 'زاوية ثلاثية الأرباع يسار مع وقفة كاجوال طبيعية',
+            facePos: '47% 18%',
+            faceZoomOrigin: '47% 18%'
+          },
+          side90: null,
+          back: {
+            key: 'casual_back',
+            pose: 'ظهر سترة الشامواه وتفاصيل الياقة المضلّعة مع التفاتة جانبية',
+            facePos: '56% 18%',
+            faceZoomOrigin: '56% 18%'
+          }
+        }
+      },
+      original: {
+        id: 'original',
+        name: 'الإطلالة الأصلية (المرجع)',
+        subtitle: 'قميص كتان كحلي · الصورة المرفقة 45° يمين',
+        coverKey: 'orig_right45',
+        isOriginal: true,
+        details: [
+          { k: 'القميص', v: 'قميص كتان كحلي داكن بأكمام مرفوعة' },
+          { k: 'البنطلون', v: 'شينو بيج/كاكي فاتح كلاسيكي' },
+          { k: 'الإكسسوارات', v: 'نظارة طبية مستطيلة + ساعة فضية على اليد اليسرى' },
+          { k: 'البيئة والإضاءة', v: 'شرفة حجرية ساحلية تطل على البحر والأشجار' }
+        ],
+        shots: {
+          front: null,
+          left45: null,
+          side90: null,
+          back: null,
+          right45: {
+            key: 'orig_right45',
+            pose: 'الاتكاء الطبيعي على الدرابزين الحجري بزاوية 45° يمين',
+            facePos: '53% 19%',
+            faceZoomOrigin: '53% 19%'
+          }
+        }
+      }
+    };
+
+    // Custom uploaded images map (data URIs stored in memory)
+    const customImages = {};
+
+    // Application State
+    const state = {
+      tab: 'studio',
+      mode: 'single', // 'single' | 'compare' | 'face'
+      outfitId: 'suit',
+      angleId: 'front',
+      galleryFilter: 'all',
+      autoRotate: false,
+      rotateTimer: null,
+      comparePct: 50,
+      faceZoom: 2.05
+    };
+
+    // Helpers
+    function getImgSrc(key, isThumb = false) {
+      if (customImages[key]) return customImages[key];
+      const pool = isThumb ? IMAGE_BUNDLE.thumb : IMAGE_BUNDLE.full;
+      return pool[key] || IMAGE_BUNDLE.full[key] || '';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.remove('toast-active');
+      void el.offsetWidth;
+      el.classList.add('toast-active');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function getActiveShot() {
+      const outfit = OUTFITS[state.outfitId];
+      if (!outfit) return null;
+      if (outfit.isOriginal) return outfit.shots.right45;
+      return outfit.shots[state.angleId] || null;
+    }
+
+    function getAvailableAngles(outfitId) {
+      const outfit = OUTFITS[outfitId];
+      if (!outfit) return [];
+      if (outfit.isOriginal) return [];
+      return ANGLES.filter(a => Boolean(outfit.shots[a.id]));
+    }
+
+    function setTab(tabId) {
+      state.tab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tab-${tabId}`);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `tab-btn px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]'
+        }`;
+      });
+      if (tabId === 'gallery') renderGallery();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = `mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+      document.getElementById('view-single').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('view-compare').classList.toggle('hidden', mode !== 'compare');
+      document.getElementById('view-face').classList.toggle('hidden', mode !== 'face');
+      updateStageImages();
+    }
+
+    function selectOutfit(outfitId) {
+      state.outfitId = outfitId;
+      const outfit = OUTFITS[outfitId];
+      if (!outfit.isOriginal && !outfit.shots[state.angleId]) {
+        const avail = getAvailableAngles(outfitId);
+        if (avail.length > 0) state.angleId = avail[0].id;
+      }
+      renderAllStudio();
+    }
+
+    function selectAngle(angleId) {
+      const outfit = OUTFITS[state.outfitId];
+      if (outfit.isOriginal) {
+        // Switch back to suit when user picks a generated directional angle
+        state.outfitId = 'suit';
+      }
+      const targetOutfit = OUTFITS[state.outfitId];
+      if (!targetOutfit.shots[angleId]) {
+        // Prompt to import into this slot
+        document.getElementById('imp-outfit').value = targetOutfit.id;
+        document.getElementById('imp-angle').value = angleId;
+        showToast('هذه الزاوية جاهزة لإضافة صورة — يمكنك استيرادها من "مُنشئ اللوك"');
+        setTab('builder');
+        return;
+      }
+      state.angleId = angleId;
+      renderAllStudio();
+    }
+
+    function stepAngle(dir) {
+      const outfit = OUTFITS[state.outfitId];
+      if (outfit.isOriginal) {
+        selectOutfit('suit');
+        return;
+      }
+      const avail = getAvailableAngles(state.outfitId);
+      if (avail.length === 0) return;
+      const curIdx = avail.findIndex(a => a.id === state.angleId);
+      const nextIdx = (curIdx + dir + avail.length) % avail.length;
+      state.angleId = avail[nextIdx].id;
+      renderAllStudio();
+    }
+
+    function toggleAutoRotate() {
+      state.autoRotate = !state.autoRotate;
+      const btn = document.getElementById('btn-autorotate');
+      const label = document.getElementById('autorotate-label');
+      if (state.autoRotate) {
+        if (OUTFITS[state.outfitId].isOriginal) state.outfitId = 'suit';
+        label.textContent = 'إيقاف الدوران';
+        btn.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+        btn.classList.remove('bg-[var(--card)]');
+        state.rotateTimer = setInterval(() => stepAngle(1), 1600);
+      } else {
+        label.textContent = 'دوران تلقائي';
+        btn.classList.remove('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+        btn.classList.add('bg-[var(--card)]');
+        clearInterval(state.rotateTimer);
+        state.rotateTimer = null;
+      }
+    }
+
+    function updateStageImages() {
+      const outfit = OUTFITS[state.outfitId];
+      const shot = getActiveShot() || outfit.shots.right45;
+      if (!shot) return;
+
+      const src = getImgSrc(shot.key, false);
+      const origSrc = getImgSrc(ORIG_REF.key, false);
+      const angleMeta = outfit.isOriginal
+        ? { deg: 45, label: 'يمين 45° (الأصل)', shortEn: '45° Right (Ref)', title: 'زاوية الأصل (45° يمين)' }
+        : (ANGLES.find(a => a.id === state.angleId) || ANGLES[0]);
+
+      // Single view
+      const stageImg = document.getElementById('stage-img');
+      if (stageImg.dataset.currentKey !== shot.key) {
+        stageImg.src = src;
+        stageImg.dataset.currentKey = shot.key;
+        stageImg.classList.remove('stage-fade');
+        void stageImg.offsetWidth;
+        stageImg.classList.add('stage-fade');
+      }
+
+      document.getElementById('stage-outfit-badge').textContent = outfit.name;
+      document.getElementById('stage-angle-badge').textContent = angleMeta.shortEn;
+      document.getElementById('stage-angle-title').textContent = angleMeta.title;
+      document.getElementById('stage-pose-note').textContent = shot.pose || '';
+      document.getElementById('angle-status-text').textContent = angleMeta.shortEn;
+
+      // Compare view
+      document.getElementById('compare-after-img').src = src;
+      document.getElementById('compare-before-img').src = origSrc;
+      applyCompareSplit(state.comparePct);
+
+      // Face Zoom view
+      const faceOrig = document.getElementById('face-orig-img');
+      const faceCurr = document.getElementById('face-curr-img');
+      faceOrig.src = origSrc;
+      faceCurr.src = src;
+      faceOrig.style.transform = `scale(${state.faceZoom})`;
+      faceCurr.style.objectPosition = shot.facePos || '50% 18%';
+      faceCurr.style.transformOrigin = shot.faceZoomOrigin || '50% 18%';
+      faceCurr.style.transform = `scale(${state.faceZoom})`;
+      document.getElementById('face-curr-label').textContent = outfit.isOriginal ? 'الصورة الأصلية' : `${outfit.name.split('—')[0].trim()} · ${angleMeta.label}`;
+      document.getElementById('face-zoom-readout').textContent = `${state.faceZoom.toFixed(2)}×`;
+    }
+
+    function applyCompareSplit(pct) {
+      const clamped = Math.max(0, Math.min(100, pct));
+      state.comparePct = clamped;
+      document.getElementById('compare-before-wrap').style.clipPath = `inset(0 0 0 ${clamped}%)`;
+      document.getElementById('compare-divider').style.left = `${clamped}%`;
+    }
+
+    function renderOutfitList() {
+      const container = document.getElementById('outfit-list');
+      const list = Object.values(OUTFITS);
+      document.getElementById('outfit-count-label').textContent = `${list.length} إطلالات`;
+
+      container.innerHTML = list.map(o => {
+        const active = o.id === state.outfitId;
+        const shotCount = o.isOriginal ? 1 : Object.values(o.shots).filter(Boolean).length;
+        return `
+          <button data-outfit="${o.id}" class="outfit-card w-full text-right flex items-center gap-3 p-2.5 rounded-xl border transition-all ${
+            active
+              ? 'border-[var(--primary)] bg-[var(--secondary)]'
+              : 'border-[var(--border)] hover:bg-[var(--secondary)]/60'
+          }">
+            <img src="${getImgSrc(o.coverKey, true)}" alt="${o.name}" class="w-12 h-16 rounded-lg object-cover object-top shrink-0 border border-[var(--border)]" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-bold truncate">${o.name}</div>
+              <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${o.subtitle}</div>
+              <div class="text-xs mt-1 ${active ? 'text-[var(--primary)] font-semibold' : 'text-[var(--muted-foreground)]'}">
+                ${o.isOriginal ? 'مرجع أساسي (1 صورة)' : `${shotCount} / 4 اتجاهات جاهزة`}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.outfit-card').forEach(btn => {
+        btn.addEventListener('click', () => selectOutfit(btn.dataset.outfit));
+      });
+    }
+
+    function renderAngleControls() {
+      const outfit = OUTFITS[state.outfitId];
+      const btnsEl = document.getElementById('angle-buttons');
+      btnsEl.innerHTML = ANGLES.map(a => {
+        const hasShot = !outfit.isOriginal && Boolean(outfit.shots[a.id]);
+        const active = !outfit.isOriginal && state.angleId === a.id;
+        return `
+          <button data-angle="${a.id}" class="angle-chip px-2.5 py-2 rounded-lg text-xs border transition-all flex items-center justify-between gap-1 ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+              : hasShot
+                ? 'bg-[var(--content)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]'
+                : 'bg-[var(--content)]/50 text-[var(--muted-foreground)] border-dashed border-[var(--border)] hover:border-[var(--primary)]'
+          }">
+            <span class="truncate">${a.label}</span>
+            <span class="font-mono text-xs opacity-75 shrink-0">${hasShot ? `${a.deg}°` : '+'}</span>
+          </button>
+        `;
+      }).join('');
+
+      btnsEl.querySelectorAll('.angle-chip').forEach(btn => {
+        btn.addEventListener('click', () => selectAngle(btn.dataset.angle));
+      });
+
+      const scrubber = document.getElementById('angle-scrubber');
+      const idx = ANGLES.findIndex(a => a.id === state.angleId);
+      scrubber.value = idx >= 0 ? idx : 0;
+
+      // Render thumbnail strip
+      const strip = document.getElementById('angle-strip');
+      strip.innerHTML = ANGLES.map(a => {
+        const shot = !outfit.isOriginal ? outfit.shots[a.id] : null;
+        const active = !outfit.isOriginal && state.angleId === a.id;
+        if (shot) {
+          return `
+            <button data-angle="${a.id}" class="strip-item group relative aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all ${
+              active ? 'border-[var(--primary)] scale-[1.02]' : 'border-transparent hover:border-[var(--border)] opacity-80 hover:opacity-100'
+            }">
+              <img src="${getImgSrc(shot.key, true)}" alt="${a.title}" class="w-full h-full object-cover object-top" />
+              <span class="absolute bottom-1 inset-x-1 text-center py-0.5 rounded text-xs font-medium bg-black/60 text-white">${a.label}</span>
+            </button>
+          `;
+        }
+        return `
+          <button data-angle="${a.id}" class="strip-item aspect-[3/4] rounded-lg border border-dashed border-[var(--border)] hover:border-[var(--primary)] bg-[var(--content)]/50 flex flex-col items-center justify-center gap-1 p-1 text-center text-xs text-[var(--muted-foreground)] transition-colors">
+            <span class="text-base leading-none">+</span>
+            <span>${a.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      strip.querySelectorAll('.strip-item').forEach(btn => {
+        btn.addEventListener('click', () => selectAngle(btn.dataset.angle));
+      });
+    }
+
+    function renderStylingDetails() {
+      const outfit = OUTFITS[state.outfitId];
+      const shot = getActiveShot();
+      const el = document.getElementById('styling-details');
+      const rows = [...outfit.details];
+      if (shot && shot.pose) {
+        rows.unshift({ k: 'الوضعية الحالية', v: shot.pose });
+      }
+      el.innerHTML = rows.map(r => `
+        <div class="flex items-start justify-between gap-3 py-1.5 border-b border-[var(--border)] last:border-b-0">
+          <span class="text-[var(--muted-foreground)] shrink-0">${r.k}</span>
+          <span class="font-medium text-left sm:text-right leading-snug">${r.v}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderRadarCompass() {
+      const outfit = OUTFITS[state.outfitId];
+      const nodesGroup = document.getElementById('radar-nodes');
+      const pointer = document.getElementById('radar-pointer');
+      const caption = document.getElementById('radar-caption');
+
+      const cx = 110, cy = 110, radius = 82;
+      const compassNodes = [
+        { id: 'front', deg: -90, text: '0°', desc: 'أمامي' },
+        { id: 'left45', deg: -140, text: '45°', desc: 'يسار' },
+        { id: 'side90', deg: 0, text: '90°', desc: 'جانبي' },
+        { id: 'back', deg: 90, text: '150°', desc: 'خلفي' },
+        { id: 'orig', deg: -40, text: 'أصل', desc: '45° يمين', isOrig: true }
+      ];
+
+      let activeNode = outfit.isOriginal
+        ? compassNodes.find(n => n.isOrig)
+        : (compassNodes.find(n => n.id === state.angleId) || compassNodes[0]);
+
+      const radP = (activeNode.deg * Math.PI) / 180;
+      pointer.setAttribute('x2', (cx + Math.cos(radP) * (radius - 14)).toFixed(1));
+      pointer.setAttribute('y2', (cy + Math.sin(radP) * (radius - 14)).toFixed(1));
+
+      nodesGroup.innerHTML = compassNodes.map(n => {
+        const rad = (n.deg * Math.PI) / 180;
+        const nx = cx + Math.cos(rad) * radius;
+        const ny = cy + Math.sin(rad) * radius;
+        const isActive = (outfit.isOriginal && n.isOrig) || (!outfit.isOriginal && n.id === state.angleId);
+        const available = n.isOrig || (!outfit.isOriginal && Boolean(outfit.shots[n.id]));
+        const fill = isActive ? 'var(--primary)' : (available ? 'var(--card)' : 'var(--content)');
+        const stroke = isActive ? 'var(--primary)' : (available ? 'var(--foreground)' : 'var(--border)');
+        const textFill = isActive ? 'var(--primary-foreground)' : (available ? 'var(--foreground)' : 'var(--muted-foreground)');
+        const dash = available ? '' : 'stroke-dasharray="3 2"';
+
+        return `
+          <g class="compass-node" data-compass="${n.isOrig ? 'orig' : n.id}">
+            <circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="${isActive ? 19 : 16}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" ${dash} />
+            <text x="${nx.toFixed(1)}" y="${(ny + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="${isActive ? '700' : '500'}" fill="${textFill}">${n.text}</text>
+          </g>
+        `;
+      }).join('');
+
+      nodesGroup.querySelectorAll('.compass-node').forEach(node => {
+        node.addEventListener('click', () => {
+          const target = node.dataset.compass;
+          if (target === 'orig') selectOutfit('original');
+          else selectAngle(target);
+        });
+      });
+
+      caption.textContent = outfit.isOriginal
+        ? 'زاوية الصورة المرجعية الأصلية (45° يمين)'
+        : `الزاوية المعروضة: ${activeNode.desc} (${activeNode.text})`;
+    }
+
+    function renderAllStudio() {
+      renderOutfitList();
+      renderAngleControls();
+      renderStylingDetails();
+      renderRadarCompass();
+      updateStageImages();
+    }
+
+    // ==================== GALLERY ====================
+    function collectAllGalleryItems() {
+      const items = [];
+      // Suit & Casual shots
+      ['suit', 'casual', 'custom'].forEach(oid => {
+        const o = OUTFITS[oid];
+        if (!o) return;
+        ANGLES.forEach(a => {
+          const shot = o.shots[a.id];
+          if (shot) {
+            items.push({ outfitId: oid, outfitName: o.name, angleId: a.id, angleLabel: a.label, deg: a.deg, key: shot.key, pose: shot.pose });
+          }
+        });
+      });
+      // Original
+      items.push({
+        outfitId: 'original',
+        outfitName: OUTFITS.original.name,
+        angleId: 'right45',
+        angleLabel: 'أصل · يمين 45°',
+        deg: 45,
+        key: ORIG_REF.key,
+        pose: OUTFITS.original.shots.right45.pose
+      });
+      return items;
+    }
+
+    function renderGallery() {
+      const filtersEl = document.getElementById('gallery-filters');
+      const filters = [
+        { id: 'all', label: 'الكل' },
+        { id: 'suit', label: 'البدلة الرسمية' },
+        { id: 'casual', label: 'كاجوال راقي' },
+        { id: 'original', label: 'الأصلية' }
+      ];
+      if (OUTFITS.custom) filters.push({ id: 'custom', label: 'مخصصة' });
+
+      filtersEl.innerHTML = filters.map(f => {
+        const active = state.galleryFilter === f.id;
+        return `<button data-gfilter="${f.id}" class="gfilter-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+          active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)]'
+        }">${f.label}</button>`;
+      }).join('');
+
+      filtersEl.querySelectorAll('.gfilter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.galleryFilter = btn.dataset.gfilter;
+          renderGallery();
+        });
+      });
+
+      const allItems = collectAllGalleryItems();
+      const filtered = state.galleryFilter === 'all' ? allItems : allItems.filter(i => i.outfitId === state.galleryFilter);
+
+      const grid = document.getElementById('gallery-grid');
+      grid.innerHTML = filtered.map(item => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <button data-open-outfit="${item.outfitId}" data-open-angle="${item.angleId}" class="open-item-btn relative aspect-[3/4] w-full overflow-hidden bg-[var(--content)] text-right group">
+            <img src="${getImgSrc(item.key, false)}" alt="${item.outfitName} - ${item.angleLabel}" class="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]" />
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-xs font-medium bg-black/60 text-white backdrop-blur-sm">${item.angleLabel}</span>
+          </button>
+          <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-bold leading-snug">${item.outfitName}</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5 line-clamp-2">${item.pose}</p>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button data-open-outfit="${item.outfitId}" data-open-angle="${item.angleId}" class="open-item-btn flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition-colors">عرض</button>
+              <button data-cmp-outfit="${item.outfitId}" data-cmp-angle="${item.angleId}" class="cmp-item-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors">مقارنة</button>
+              <button data-dl-key="${item.key}" class="dl-item-btn p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors" title="تحميل">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('.open-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outfitId = btn.dataset.openOutfit;
+          if (btn.dataset.openAngle !== 'right45') state.angleId = btn.dataset.openAngle;
+          setMode('single');
+          setTab('studio');
+          renderAllStudio();
+        });
+      });
+
+      grid.querySelectorAll('.cmp-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outfitId = btn.dataset.cmpOutfit;
+          if (btn.dataset.cmpAngle !== 'right45') state.angleId = btn.dataset.cmpAngle;
+          setMode('compare');
+          setTab('studio');
+          renderAllStudio();
+        });
+      });
+
+      grid.querySelectorAll('.dl-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => downloadImageKey(btn.dataset.dlKey));
+      });
+
+      // Matrix table
+      const matrixBody = document.getElementById('matrix-body');
+      const rows = Object.values(OUTFITS);
+      matrixBody.innerHTML = rows.map(o => {
+        const cell = (angleId) => {
+          if (o.isOriginal) return '<td class="py-2.5 px-3 text-center text-[var(--muted-foreground)]">—</td>';
+          const exists = Boolean(o.shots[angleId]);
+          if (exists) {
+            return `<td class="py-2.5 px-3 text-center"><button data-mx-o="${o.id}" data-mx-a="${angleId}" class="mx-open px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--success)]/15 text-[var(--success)] hover:bg-[var(--success)]/25">جاهز ✓</button></td>`;
+          }
+          return `<td class="py-2.5 px-3 text-center"><button data-mx-add-o="${o.id}" data-mx-add-a="${angleId}" class="mx-add px-2.5 py-1 rounded-md text-xs border border-dashed border-[var(--border)] text-[var(--muted-foreground)] hover:border-[var(--primary)] hover:text-[var(--foreground)]">+ إضافة</button></td>`;
+        };
+        const origCell = o.isOriginal
+          ? `<td class="py-2.5 px-3 text-center"><button data-mx-o="original" data-mx-a="right45" class="mx-open px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--primary)]/15 text-[var(--primary)]">الأصل ✓</button></td>`
+          : '<td class="py-2.5 px-3 text-center text-[var(--muted-foreground)]">—</td>';
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${o.name}</td>
+            ${cell('front')}
+            ${cell('left45')}
+            ${cell('side90')}
+            ${cell('back')}
+            ${origCell}
+          </tr>
+        `;
+      }).join('');
+
+      matrixBody.querySelectorAll('.mx-open').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outfitId = btn.dataset.mxO;
+          if (btn.dataset.mxA !== 'right45') state.angleId = btn.dataset.mxA;
+          setMode('single');
+          setTab('studio');
+          renderAllStudio();
+        });
+      });
+
+      matrixBody.querySelectorAll('.mx-add').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('imp-outfit').value = btn.dataset.mxAddO;
+          document.getElementById('imp-angle').value = btn.dataset.mxAddA;
+          setTab('builder');
+        });
+      });
+    }
+
+    // ==================== DOWNLOAD ====================
+    function downloadImageKey(key) {
+      const src = getImgSrc(key, false);
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = `look-studio-${key}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('تم تحميل الصورة بنجاح');
+    }
+
+    // ==================== PROMPT BUILDER ====================
+    const PB_DICT = {
+      garment: {
+        tailored_suit: { en: 'bespoke tailored three-piece Italian wool suit jacket with crisp poplin dress shirt and silk tie', ar: 'بدلة إيطالية رسمية مفصّلة مع قميص ناصع وربطة حرير' },
+        linen_blazer: { en: 'tailored breathable linen blazer over an open-collar linen shirt and stone chinos', ar: 'بليزر كتان صيفي أنيق فوق قميص مفتوح الياقة وبنطلون شينو' },
+        suede_jacket: { en: 'luxury unzipped suede blouson bomber jacket over a fitted fine-knit merino crew-neck sweater', ar: 'سترة شامواه فاخرة مفتوحة فوق بلوفر ميرينو ناعم' },
+        trench_coat: { en: 'structured wool overcoat worn over a sleek turtleneck sweater and tailored trousers', ar: 'معطف صوف شتوي أنيق فوق ياقة عالية وبنطلون رسمي' },
+        sport_luxury: { en: 'minimalist matte technical zip jacket over an athletic fitted crew tee and tailored joggers', ar: 'جاكيت رياضي تقني أنيق مع تيشيرت رياضي وبنطلون عصري' },
+        maghrebi_modern: { en: 'refined contemporary Maghrebi embroidered ceremonial tunic jacket styled with tailored trousers', ar: 'إطلالة مغاربية تقليدية عصرية فاخرة بتفاصيل أنيقة' }
+      },
+      color: {
+        navy: { en: 'deep navy and crisp white', ar: 'كحلي داكن وأبيض ناصع' },
+        charcoal: { en: 'charcoal gray and matte black', ar: 'رمادي فحمي وأسود مطفي' },
+        ivory: { en: 'warm ivory and sand beige', ar: 'عاجي وبيج رملي دافئ' },
+        camel: { en: 'rich camel and dark slate', ar: 'جملي ورمادي داكن' },
+        olive: { en: 'muted olive green and limestone', ar: 'زيتوني هادئ وحجري' },
+        burgundy: { en: 'deep burgundy and cream', ar: 'عنابي داكن وكريمي' }
+      },
+      angle: {
+        front: { en: 'DIRECTLY FRONT view (0 degrees), facing straight into the camera', ar: 'مواجهة أمامية مباشرة (0°)' },
+        left45: { en: '45-degree THREE-QUARTER LEFT view, turned calmly left', ar: 'زاوية ثلاثية الأرباع يسار (45°)' },
+        right45: { en: '45-degree THREE-QUARTER RIGHT view, turned calmly right', ar: 'زاوية ثلاثية الأرباع يمين (45°)' },
+        side90: { en: 'clean 90-degree SIDE PROFILE view showing the crisp nose bridge, jawline, and glasses temple', ar: 'بروفايل جانبي كامل (90°)' },
+        back: { en: '150-degree REAR THREE-QUARTER BACK view showing the tailored back of the outfit while turning his head gently over his shoulder so his profile is clearly visible', ar: 'منظر خلفي مع التفاتة للكتف (150°)' },
+        fullbody: { en: 'FULL-BODY editorial shot captured mid-stride showing the entire outfit including tailored leather shoes', ar: 'لقطة جسم كامل أثناء المشي' }
+      },
+      pose: {
+        confident: { en: 'confident relaxed posture with calm poised expression', ar: 'وقفة واثقة وتعبير هادئ' },
+        pocket: { en: 'relaxed candid stance with one hand casually in trouser pocket and subtle warm smile', ar: 'يد في الجيب مع ابتسامة خفيفة' },
+        cuff: { en: 'poised gesture adjusting his jacket cuff with his opposite hand', ar: 'وضعية تعديل كم السترة' },
+        walking: { en: 'natural confident walking stride with natural arm movement', ar: 'مشي طبيعي واثق' },
+        seated: { en: 'composed seated pose on a minimalist architectural chair', ar: 'جلوس متزن على كرسي معماري' }
+      },
+      backdrop: {
+        studio_gray: { en: 'clean minimalist warm-gray architectural studio backdrop with soft directional key light and subtle rim lighting', ar: 'استوديو رمادي معماري بإضاءة ناعمة' },
+        warm_stone: { en: 'warm limestone architectural plaster backdrop with soft golden daylight', ar: 'خلفية حجرية دافئة مع ضوء نهاري ذهبي' },
+        med_terrace: { en: 'Mediterranean stone terrace overlooking the sea and olive trees in soft late-afternoon light', ar: 'شرفة حجرية مطلة على البحر المتوسط' },
+        modern_office: { en: 'bright contemporary executive office interior with soft diffused window light and shallow depth of field', ar: 'مكتب تنفيذي حديث بإضاءة نهارية متوازنة' },
+        city_street: { en: 'refined European boulevard with elegant architectural background softly blurred (bokeh)', ar: 'شارع راقي بخلفية معزولة ناعمة' }
+      }
+    };
+
+    function updatePromptBuilder() {
+      const g = PB_DICT.garment[document.getElementById('pb-garment').value];
+      const c = PB_DICT.color[document.getElementById('pb-color').value];
+      const a = PB_DICT.angle[document.getElementById('pb-angle').value];
+      const p = PB_DICT.pose[document.getElementById('pb-pose').value];
+      const b = PB_DICT.backdrop[document.getElementById('pb-backdrop').value];
+
+      const locks = ['100% identical facial features, nose bridge, eyebrows, jawline, lips, and skin tone'];
+      if (document.getElementById('pb-hair').checked) locks.push('exact short cropped salt-and-pepper hair');
+      if (document.getElementById('pb-glasses').checked) locks.push('exact dark rectangular eyeglasses');
+
+      const acc = document.getElementById('pb-watch').checked ? ', and wearing his silver metallic wristwatch' : '';
+      const tex = document.getElementById('pb-texture').checked ? ', natural skin texture, zero AI smoothing' : '';
+
+      const promptEn = `Photorealistic editorial fashion portrait of the EXACT same man from the reference photo, preserving ${locks.join(', ')} without any alteration. Captured in a ${a.en}. Wearing a ${c.en} ${g.en}${acc}. ${p.en}. Set against a ${b.en}, shot on 85mm lens f/2.8, authentic fabric weave${tex}.`;
+
+      document.getElementById('pb-output').value = promptEn;
+      document.getElementById('pb-arabic-summary').textContent = `الملخص: ${g.ar} بلون ${c.ar} — ${a.ar}، ${p.ar}، في ${b.ar}.`;
+    }
+
+    // ==================== LOCAL IMPORT ====================
+    function handleImageImport(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('الرجاء اختيار ملف صورة صالح');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const outfitId = document.getElementById('imp-outfit').value;
+        const angleId = document.getElementById('imp-angle').value;
+        const poseText = document.getElementById('imp-pose').value.trim() || 'صورة مضافة يدوياً للاستوديو';
+
+        const key = `custom_${outfitId}_${angleId}_${Date.now()}`;
+        customImages[key] = dataUrl;
+
+        if (outfitId === 'custom' && !OUTFITS.custom) {
+          OUTFITS.custom = {
+            id: 'custom',
+            name: 'إطلالة مخصصة (مستوردة)',
+            subtitle: 'صور مضافة محلياً من جهازك',
+            coverKey: key,
+            details: [
+              { k: 'المصدر', v: 'استيراد محلي عبر المستخدم' },
+              { k: 'الخصوصية', v: 'تبقى الصورة داخل المتصفح فقط' }
+            ],
+            shots: { front: null, left45: null, side90: null, back: null }
+          };
+        }
+
+        OUTFITS[outfitId].shots[angleId] = {
+          key,
+          pose: poseText,
+          facePos: '50% 18%',
+          faceZoomOrigin: '50% 18%'
+        };
+        if (outfitId === 'custom' && !OUTFITS.custom.coverKey) OUTFITS.custom.coverKey = key;
+
+        // Update subtitle shot count
+        const cnt = Object.values(OUTFITS[outfitId].shots).filter(Boolean).length;
+        if (outfitId === 'suit') OUTFITS[outfitId].subtitle = `بدلة إيطالية كحلي فحمي · ${cnt} اتجاهات`;
+        if (outfitId === 'casual') OUTFITS[outfitId].subtitle = `سترة جملي شامواه مع بلوفر أسود · ${cnt} اتجاهات`;
+
+        state.outfitId = outfitId;
+        state.angleId = angleId;
+        setMode('single');
+        setTab('studio');
+        renderAllStudio();
+        showToast('تمت إضافة الصورة بنجاح إلى الاستوديو');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== INTERACTIVE GESTURES ====================
+    function setupGestures() {
+      // Turntable drag-to-rotate on single stage
+      const singleEl = document.getElementById('view-single');
+      let dragging = false;
+      let startX = 0;
+      const THRESHOLD = 55;
+
+      singleEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        dragging = true;
+        startX = e.clientX;
+        singleEl.setPointerCapture(e.pointerId);
+      });
+
+      singleEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) >= THRESHOLD) {
+          stepAngle(dx > 0 ? -1 : 1);
+          startX = e.clientX;
+        }
+      });
+
+      const endDrag = () => { dragging = false; };
+      singleEl.addEventListener('pointerup', endDrag);
+      singleEl.addEventListener('pointercancel', endDrag);
+
+      // Before / After compare slider drag
+      const cmpEl = document.getElementById('view-compare');
+      let cmpDragging = false;
+      const updateCmpFromEvent = (clientX) => {
+        const rect = cmpEl.getBoundingClientRect();
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        applyCompareSplit(pct);
+      };
+      cmpEl.addEventListener('pointerdown', (e) => {
+        cmpDragging = true;
+        cmpEl.setPointerCapture(e.pointerId);
+        updateCmpFromEvent(e.clientX);
+      });
+      cmpEl.addEventListener('pointermove', (e) => {
+        if (!cmpDragging) return;
+        updateCmpFromEvent(e.clientX);
+      });
+      cmpEl.addEventListener('pointerup', () => { cmpDragging = false; });
+      cmpEl.addEventListener('pointercancel', () => { cmpDragging = false; });
+
+      // Drop zone for importer
+      const dz = document.getElementById('drop-zone');
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('border-[var(--primary)]');
+      });
+      dz.addEventListener('dragleave', () => dz.classList.remove('border-[var(--primary)]'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-[var(--primary)]');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageImport(e.dataTransfer.files[0]);
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (state.tab !== 'studio') return;
+        if (e.key === 'ArrowLeft') stepAngle(1);
+        else if (e.key === 'ArrowRight') stepAngle(-1);
+        else if (e.key === 'c' || e.key === 'C') setMode(state.mode === 'compare' ? 'single' : 'compare');
+        else if (e.key === ' ') { e.preventDefault(); toggleAutoRotate(); }
+      });
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      // Tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTab(btn.dataset.tab));
+      });
+
+      // Mode buttons
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      // Stage arrows
+      document.getElementById('stage-prev').addEventListener('click', () => stepAngle(-1));
+      document.getElementById('stage-next').addEventListener('click', () => stepAngle(1));
+
+      // Auto rotate & download
+      document.getElementById('btn-autorotate').addEventListener('click', toggleAutoRotate);
+      document.getElementById('btn-download').addEventListener('click', () => {
+        const shot = getActiveShot();
+        if (shot) downloadImageKey(shot.key);
+      });
+
+      // Gallery shortcut
+      document.getElementById('btn-open-gallery-shortcut').addEventListener('click', () => setTab('gallery'));
+
+      // Angle scrubber
+      document.getElementById('angle-scrubber').addEventListener('input', (e) => {
+        const target = ANGLES[Number(e.target.value)];
+        if (target && !OUTFITS[state.outfitId].isOriginal && OUTFITS[state.outfitId].shots[target.id]) {
+          state.angleId = target.id;
+          renderAllStudio();
+        }
+      });
+
+      // Face zoom slider
+      document.getElementById('face-zoom-slider').addEventListener('input', (e) => {
+        state.faceZoom = parseFloat(e.target.value);
+        updateStageImages();
+      });
+
+      // Prompt builder events
+      ['pb-garment', 'pb-color', 'pb-angle', 'pb-pose', 'pb-backdrop', 'pb-glasses', 'pb-hair', 'pb-watch', 'pb-texture'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updatePromptBuilder);
+      });
+
+      document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+        const text = document.getElementById('pb-output').value;
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('تم نسخ البرومبت إلى الحافظة');
+        }).catch(() => {
+          document.getElementById('pb-output').select();
+          document.execCommand('copy');
+          showToast('تم نسخ البرومبت إلى الحافظة');
+        });
+      });
+
+      // File import
+      document.getElementById('imp-file').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageImport(e.target.files[0]);
+      });
+
+      setupGestures();
+      updatePromptBuilder();
+      setTab('studio');
+      setMode('single');
+      renderAllStudio();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
